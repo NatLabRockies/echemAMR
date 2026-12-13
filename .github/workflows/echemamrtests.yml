@@ -92,6 +92,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
           build-essential g++ gfortran libopenmpi-dev openmpi-bin
+          # CUDA 12.6 does not support gcc/g++ newer than 13, but ubuntu-latest
+          # now defaults to a newer gcc, so install g++-13 explicitly for nvcc's host compiler.
+          sudo apt-get install -y --no-install-recommends g++-13
           sudo apt-get install -y cuda-command-line-tools-12-6 \
               cuda-compiler-12-6 cuda-minimal-build-12-6 \
               cuda-nvml-dev-12-6 cuda-nvtx-12-6 \
@@ -118,4 +121,4 @@ jobs:
           export LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda-12.6/lib:${LD_LIBRARY_PATH}
           ccache -z
           cd CathodeElectrolyteDischarge
-          make -j 2 USE_HYPRE=FALSE USE_CUDA=TRUE
+          make -j 2 USE_HYPRE=FALSE USE_CUDA=TRUE NVCC_CCBIN=g++-13

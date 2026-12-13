@@ -96,7 +96,7 @@ void line_plot(
             amrex::Box pbx = PerpendicularBox<IndexSelector>(bx, amrex::IntVect{0, 0, 0});
 
             amrex::ParallelFor(
-                amrex::Gpu::KernelInfo().setReduction(true), pbx, [=] AMREX_GPU_DEVICE(int p_i, int p_j, int p_k, amrex::Gpu::Handler const& handler) noexcept {
+                pbx, [=] AMREX_GPU_DEVICE(int p_i, int p_j, int p_k) noexcept {
                     // parallel box
                     amrex::Box lbx = ParallelBox<IndexSelector>(bx, amrex::IntVect{p_i, p_j, p_k});
 
@@ -151,10 +151,10 @@ void line_plot(
                                             const amrex::Real vol = dx * dy * dz;
 
                                             // min is annoying can't use level set here
-                                            if (lvlset > 0.0) amrex::Gpu::deviceReduceMin(&line_min[num_comps * ind + n], field, handler);
-                                            amrex::Gpu::deviceReduceSum(&line_avg[num_comps * ind + n], field * lvlset * vol, handler);
-                                            amrex::Gpu::deviceReduceMax(&line_max[num_comps * ind + n], field * lvlset, handler);
-                                            amrex::Gpu::deviceReduceSum(&line_vol[num_comps * ind + n], vol * lvlset, handler);
+                                            if (lvlset > 0.0) amrex::Gpu::Atomic::Min(&line_min[num_comps * ind + n], field);
+                                            amrex::Gpu::Atomic::Add(&line_avg[num_comps * ind + n], field * lvlset * vol);
+                                            amrex::Gpu::Atomic::Max(&line_max[num_comps * ind + n], field * lvlset);
+                                            amrex::Gpu::Atomic::Add(&line_vol[num_comps * ind + n], vol * lvlset);
 
                                         } // component loop
                                     }     // line loop
@@ -211,7 +211,7 @@ void line_plot(
             amrex::Box pbx = PerpendicularBox<IndexSelector>(bx, amrex::IntVect{0, 0, 0});
 
             amrex::ParallelFor(
-                amrex::Gpu::KernelInfo().setReduction(true), pbx, [=] AMREX_GPU_DEVICE(int p_i, int p_j, int p_k, amrex::Gpu::Handler const& handler) noexcept {
+                pbx, [=] AMREX_GPU_DEVICE(int p_i, int p_j, int p_k) noexcept {
                     amrex::Box lbx = ParallelBox<IndexSelector>(bx, amrex::IntVect{p_i, p_j, p_k});
 
                     for (int k = lbx.smallEnd(2); k <= lbx.bigEnd(2); ++k)
@@ -260,7 +260,7 @@ void line_plot(
                                             const amrex::Real vol = dx * dy * dz;
                                             const amrex::Real mean = line_avg[num_comps * ind + n] / line_vol[num_comps * ind + n];
                                             const amrex::Real stddev = std::pow(field - mean, 2.0) * lvlset * vol;
-                                            amrex::Gpu::deviceReduceSum(&line_std[num_comps * ind + n], stddev, handler);
+                                            amrex::Gpu::Atomic::Add(&line_std[num_comps * ind + n], stddev);
                                         } // component loop
                                     }     // line loop
                                 }         // mask if statement
